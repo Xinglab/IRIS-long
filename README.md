@@ -72,11 +72,7 @@ Note: `run` carries no `#SBATCH` directives, so the job takes your cluster's def
 ./conda_wrapper snakemake --profile ./snakemake_profile --keep-incomplete --rerun-incomplete --latency-wait 120
 ```
 
-The Snakemake workflow runs `Preprocess`, `DiffTest`, `Translation`, `CAR_T`, `TCR`, the two GTEx/immunopeptidomics evaluation steps and `Figure`. The `Combine`, `Specificity` and `Topology` sub-commands are not part of it and are run by hand when needed, as described in [Usage in Command](#usage-in-command).
-
 Thresholds that the workflow does not expose: the categories in `3_1_Tumor_vs_normal_DE_test_category.txt` are assigned with a fixed gene-level FDR of 0.05, a fixed gene-level log2 fold change of 1 and a fixed isoform-proportion difference of 10 percentage points (`3_3_Classify_tumor_enriched_transcripts.py`). NMD is called with the usual 50-nt rule and a minimum ORF of 150 nt, and the shortest accepted de-novo ORF is 60 nt (`4_3_seq_translate_coordinate.py`). Edit those scripts to change them.
-
-The values shipped in `snakemake_config.yaml` are stricter than the command-line defaults documented below: specificity score 5 for both CAR-T and TCR (command-line defaults 1 and 3), maximum peptide CPM in tissue 5 (default 10) and maximum tissue percentage 0.1 (default 0.2). Quote whichever set you actually ran.
 
 To generate the directed acyclic graph (DAG) plot of whole IRIS-long workflow, we could run
 ```
@@ -355,8 +351,6 @@ script arguments:
 
 ```
 
-
-
 ### TCR target prediction
 
 This sub-command is used to predict samples-specific HLA types and further discover potential targets for TCR therapy.
@@ -429,8 +423,6 @@ script arguments:
     --outf_dir                                          Folder of output 
 
 ```
-
-
 
 ### Example visualization
 
@@ -506,8 +498,6 @@ ENSG00000026508 ENST00000434472;ENST00000428726 CD44
 ```
 Note: columns are separated by `tab`. Multiple required transcripts are separated by `;`.
 
-
-
 ### Tumor specificity
 
 The step is to calculate the tumor-specificity score for each region (e.g. 9 AAs) along the given transcript-derived protein sequence (from predicted CAR-T targets). Besides, it will also generate the figure showing the change of tumor-specificity scores along the protein sequence.
@@ -550,8 +540,6 @@ script arguments:
 
 ```
 
-
-
 ### Protein topology 
 
 The step is to generate protein topology figure using [Protter](https://wlab.ethz.ch/protter/help/) tool, and this step is only for predicted CAR-T targets, please run it after CAR-T prediction step.
@@ -582,7 +570,6 @@ script arguments:
     --outf_dir                                          Folder of output
 
 ```
-
 
 ## Example
 A toy dataset (gtf and expression matrix) has been inclued in `./example_dataset/`, which is about the identified transcripts from chromosome X across melanoma cell lines and normal tissues.
