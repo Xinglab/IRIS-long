@@ -72,8 +72,6 @@ Note: `run` carries no `#SBATCH` directives, so the job takes your cluster's def
 ./conda_wrapper snakemake --profile ./snakemake_profile --keep-incomplete --rerun-incomplete --latency-wait 120
 ```
 
-Thresholds that the workflow does not expose: the categories in `3_1_Tumor_vs_normal_DE_test_category.txt` are assigned with a fixed gene-level FDR of 0.05, a fixed gene-level log2 fold change of 1 and a fixed isoform-proportion difference of 10 percentage points (`3_3_Classify_tumor_enriched_transcripts.py`). NMD is called with the usual 50-nt rule and a minimum ORF of 150 nt, and the shortest accepted de-novo ORF is 60 nt (`4_3_seq_translate_coordinate.py`). Edit those scripts to change them.
-
 To generate the directed acyclic graph (DAG) plot of whole IRIS-long workflow, we could run
 ```
 ./conda_wrapper snakemake --profile ./snakemake_profile --dag | dot -Tsvg > IRIS_long_dag.svg
@@ -351,6 +349,8 @@ script arguments:
 
 ```
 
+
+
 ### TCR target prediction
 
 This sub-command is used to predict samples-specific HLA types and further discover potential targets for TCR therapy.
@@ -423,6 +423,8 @@ script arguments:
     --outf_dir                                          Folder of output 
 
 ```
+
+
 
 ### Example visualization
 
@@ -498,6 +500,8 @@ ENSG00000026508 ENST00000434472;ENST00000428726 CD44
 ```
 Note: columns are separated by `tab`. Multiple required transcripts are separated by `;`.
 
+
+
 ### Tumor specificity
 
 The step is to calculate the tumor-specificity score for each region (e.g. 9 AAs) along the given transcript-derived protein sequence (from predicted CAR-T targets). Besides, it will also generate the figure showing the change of tumor-specificity scores along the protein sequence.
@@ -539,6 +543,8 @@ script arguments:
     --outf_dir                                          Folder of output
 
 ```
+
+
 
 ### Protein topology 
 
