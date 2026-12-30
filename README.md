@@ -63,10 +63,20 @@ To run our scripts, the following dependencies will need to be installed and ava
 
 The most straightforward method to execute the IRIS-long tool is by utilizing the built-in Snakemake workflow. Please modify the corresponding parameters in the [snakemake_config.yaml](./snakemake_config.yaml) file, as well as [group_info.txt](./group_info.txt) and [required_trans.txt](./required_trans.txt) files for figure generation step.
 
-To run IRIS-long, simply submit this command:
+To run IRIS-long, submit this command:
 ```
 sbatch ./run
 ```
+Note: `run` carries no `#SBATCH` directives, so the job takes your cluster's defaults; add the resources you need there. `run` also calls `snakemake` directly, so the `iris-long` conda environment created by `./install` must already be active. To let the workflow activate it for you, use the wrapper instead:
+```
+./conda_wrapper snakemake --profile ./snakemake_profile --keep-incomplete --rerun-incomplete --latency-wait 120
+```
+
+The Snakemake workflow runs `Preprocess`, `DiffTest`, `Translation`, `CAR_T`, `TCR`, the two GTEx/immunopeptidomics evaluation steps and `Figure`. The `Combine`, `Specificity` and `Topology` sub-commands are not part of it and are run by hand when needed, as described in [Usage in Command](#usage-in-command).
+
+Thresholds that the workflow does not expose: the categories in `3_1_Tumor_vs_normal_DE_test_category.txt` are assigned with a fixed gene-level FDR of 0.05, a fixed gene-level log2 fold change of 1 and a fixed isoform-proportion difference of 10 percentage points (`3_3_Classify_tumor_enriched_transcripts.py`). NMD is called with the usual 50-nt rule and a minimum ORF of 150 nt, and the shortest accepted de-novo ORF is 60 nt (`4_3_seq_translate_coordinate.py`). Edit those scripts to change them.
+
+The values shipped in `snakemake_config.yaml` are stricter than the command-line defaults documented below: specificity score 5 for both CAR-T and TCR (command-line defaults 1 and 3), maximum peptide CPM in tissue 5 (default 10) and maximum tissue percentage 0.1 (default 0.2). Quote whichever set you actually ran.
 
 To generate the directed acyclic graph (DAG) plot of whole IRIS-long workflow, we could run
 ```
@@ -126,7 +136,6 @@ Our script can be run as follows:
 
 ```
 python ~/IRIS_long/IRIS_long_main.py Combine [-h] \
---allowed_dist /allowed/distance/for/each/ends/to/collapse/novel/transcripts \
 --gtf_list /path/to/espresso_gtf_file/list \
 --outf_dir /path/to/folder/of/output/file
 
@@ -138,6 +147,8 @@ script arguments:
     --outf_dir                                          Folder of output 
 
 ```
+
+Note: novel transcripts from different runs are collapsed onto an annotated transcript when their internal exon boundaries agree; the distance between their 5' and 3' ends is not used.
 
 `gtf_list` lists ESPRESSO gtf files from different runs. 
 Each row of `gtf_list` should contain `<gtf_file> <abundance_matrix> <group_name>`
@@ -161,9 +172,9 @@ Our script can be run as follows:
 
 ```
 python ~/IRIS_long/IRIS_long_main.py Preprocess [-h] \
---espresso_gtf /path/to/espresso_gtf_file \
---espresso_abundance /path/to/espresso_abundance_matrix_file \
---normalized_mode /choose/from/'SAM'/or/'ESPRESSO' \
+--input_gtf /path/to/espresso_gtf_file \
+--input_abundance /path/to/espresso_abundance_matrix_file \
+--normalized_mode /choose/from/'SAM'/or/'SELF' \
 --ref_gtf /gencode/gtf/file \
 --folder_sam /path/to/folder/of/sam_files \
 --outf_dir /path/to/folder/of/output/file
@@ -171,13 +182,16 @@ python ~/IRIS_long/IRIS_long_main.py Preprocess [-h] \
 script arguments:
     -h, --help                                          Show this message and exit
 
-    --espresso_gtf                                      ESPRESSO gtf file
+    --input_gtf                                         ESPRESSO gtf file
 
-    --espresso_abundance                                ESPRESSO abundance file
+    --input_abundance                                   ESPRESSO abundance file
 
     --ref_gtf                                           Reference Gencode gtf
 
-    --normalized_mode                                   Choose to normalize CPM based on SAM files or ESPRESSO output file, choose from ['SAM','ESPRESSO']
+    --normalized_mode                                   How to obtain the library size used for CPM, choose from ['SELF','SAM'].
+                                                        SELF normalizes by the column sums of the input abundance matrix and needs no SAM files.
+                                                        SAM counts uniquely mapped reads (MAPQ >= 1) and expects one file per sample at
+                                                        <folder_sam>/<sample>/0/aligned.sorted.sam, which is ESPRESSO's output layout.
 
     --folder_sam                                        Folder of sam files
 
@@ -435,7 +449,7 @@ python ~/IRIS_long/IRIS_long_main.py Figure [-h] \
 --CDS_inf /generated/CDS/file \
 --intron_shrinkage /Intron/shrinkage/fold/in/isoform/structure/figure \
 --ref_gtf /gencode/gtf/file \
---espresso_gtf /novel/gtf/file \
+--input_gtf /novel/gtf/file \
 --outf_dir /path/to/folder/of/output/file \
 --figures Isoform Single_isoform Structure
 
@@ -460,7 +474,7 @@ script arguments:
 
     --ref_gtf                                           Reference Gencode gtf
 
-    --espresso_gtf                                      ESPRESSO gtf file
+    --input_gtf                                         ESPRESSO gtf file
 
     --outf_dir                                          Folder of output
 
@@ -586,45 +600,14 @@ python ~/IRIS_long/scripts/Supp_2_extract_gene_expression.py HIPK2  . BRCA ClonT
 ```
 
 
-If interested splice junction is involved in classical alternative splicing events, we could try to query this splicing junction from IRIS db in CHOP HPC. This script will generate a file containing normalized read counts mapped to given splicing junction across TCGA and GTEx samples, based on short-read RNA-seq data. Besides, it will also generate a box plot accordingly.
-
-```
-python ~/IRIS_long/scripts/Supp_4_extract_SJC.py [gene_symbol] [SJ_coordinate (hg19)] [Output_dir]
-
-Such as:
-
-python ~/IRIS_long/scripts/Supp_4_extract_SJC.py HIPK2 chr7:139299240:139305146 .
-```
-
-
-If we want to validate specific junction/exon of interested isoform, we could extrac the reads that only mapped to given gene from given sample, then IGV tool could be used to the following visualization.
-
-```
-python ~/IRIS_long/scripts/Supp_3_extract_sam.py [gene_symbol] [sample] [genome_version] [Sam_folder] [Output_dir]
-
-python ~/IRIS_long/scripts/Supp_3_select_reads_map_interested_junction.py [transcript_ID] [gene_symbol] [region_left_boundary] [region_right_boundary] [ESPRESSO_folder] [Output_dir]
-
-Such as:
-
-python ~/IRIS_long/scripts/Supp_3_extract_sam.py L1CAM M202 hg38 /home/xuy2/xuy2/Stored_scratch/snakemake_1.3.1_Melanoma/alignment .
-
-python ~/IRIS_long/scripts/Supp_3_select_reads_map_interested_junction.py ENST00000370055 L1CAM 153872697 153875761 /home/xuy2/xuy2/Stored_scratch/snakemake_1.3.1_Melanoma/espresso_out/q_work_dir .
-```
-
-
 ## Example
 A toy dataset (gtf and expression matrix) has been inclued in `./example_dataset/`, which is about the identified transcripts from chromosome X across melanoma cell lines and normal tissues.
 
-Please follow the instruction on `run_example.sh` under `IRIS_long` folder:
-```
-bash run_example.sh
-```
+To run it, point `input_transcript_gtf` and `input_transcript_abundance_matrix` in [snakemake_config.yaml](./snakemake_config.yaml) at `./example_dataset/samples_updated_combined.gtf` and `./example_dataset/samples_abundance_combined.txt`, set `num_tumor_sample` and [group_info.txt](./example_dataset/group_info.txt) to match the 80 columns of that matrix, and submit the workflow as above.
 
-Predicted potential CAR-T targets could be found in `./example_dataset/CAR_T/5_5_Summarized_CAR_T_prioritized_targets_final.txt`
+Predicted potential CAR-T targets are then written to `<outf_dir>/CAR_T/5_5_Summarized_CAR_T_prioritized_targets_final.txt` and potential TCR targets to `<outf_dir>/TCR/6_3_Summarized_TCR_prioritized_targets.txt`.
 
-Predicted potential TCR targets could be found in `./example_dataset/TCR/6_3_Summarized_TCR_prioritized_targets.txt`
-
-After modifying [./example_dataset/Template_to_generate_figures.sh](./example_dataset/Template_to_generate_figures.sh) accordingly, the generated figures of input transcript could be found in [./example_dataset/Example_res/](./example_dataset/Example_res/). 
+A set of pre-computed figures and their intermediate files is included in [./example_dataset/Example_res/](./example_dataset/Example_res/), together with the command that produced them in [./example_dataset/Template_to_generate_figures.sh](./example_dataset/Template_to_generate_figures.sh). To regenerate them, fill in `[Ensembl_Gene_ID]`, `[Gene_Symbol]` and `[Interested_Transcript_ID]` in the `Template_to_generate_figures.sh` written by the `Figure` step and run it. 
 
 
 
