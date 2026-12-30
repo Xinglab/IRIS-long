@@ -584,22 +584,6 @@ script arguments:
 ```
 
 
-### Additionally useful scripts (Only limited to Xing lab)
-
-If interested target is due to differential gene expression between tumor and normal tissue group, we could try to query the expression profile of given gene from IRIS db in CHOP HPC. This script will generate a file containing TPM value of given gene across TCGA and GTEx samples, based on short-read RNA-seq data. Besides, it will also generate a box plot accordingly.
-
-```
-python ~/IRIS_long/scripts/Supp_2_extract_gene_expression.py [gene_symbol] [Output_dir] (Tumor_type) (Tissue_type)
-
-Such as:
-### Include all TCGA cancers and all GTEx normal tissues
-python ~/IRIS_long/scripts/Supp_2_extract_gene_expression.py HIPK2  .       
-
-### Only include TCGA-BRCA cancer and GTEx tissues that in ClonTech tissue list
-python ~/IRIS_long/scripts/Supp_2_extract_gene_expression.py HIPK2  . BRCA ClonTech         
-```
-
-
 ## Example
 A toy dataset (gtf and expression matrix) has been inclued in `./example_dataset/`, which is about the identified transcripts from chromosome X across melanoma cell lines and normal tissues.
 
